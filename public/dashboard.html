@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hospital Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <h2>City General Hospital</h2>
+    <nav>
+      <span id="welcomeMsg"></span>
+      <a href="/admin.html" id="adminLink" style="display:none; color:#ffdd59; font-weight:bold;">Admin Panel</a>
+      <button id="logoutBtn">Logout</button>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <img src="https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?auto=format&fit=crop&w=1200&q=80" alt="Hospital Building">
+    <div class="hero-text">
+      <h1>Welcome to City General Hospital</h1>
+      <p>Providing World-Class Medical Care Across 13 Specialized Departments</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2 class="section-title">Our Departments</h2>
+    <div class="dept-grid" id="deptGrid"></div>
+  </div>
+
+  <script>
+    async function init() {
+      const authRes = await fetch('/api/me');
+      const authData = await authRes.json();
+      if (!authData.loggedIn) {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      document.getElementById('welcomeMsg').innerText = `Hello, ${authData.name}`;
+      if (authData.role === 'admin') {
+        document.getElementById('adminLink').style.display = 'inline';
+      }
+
+      const res = await fetch('/api/departments');
+      const departments = await res.json();
+
+      const grid = document.getElementById('deptGrid');
+      grid.innerHTML = departments.map(d => `
+        <a href="/department.html?id=${d.id}" class="dept-card">
+          <h3>${d.name}</h3>
+          <p>${d.description.substring(0, 90)}...</p>
+        </a>
+      `).join('');
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout');
+      window.location.href = '/login.html';
+    });
+
+    init();
+  </script>
+</body>
+</html>

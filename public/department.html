@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Department Information</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <h2>City General Hospital</h2>
+    <nav>
+      <a href="/dashboard.html">Back to Dashboard</a>
+      <button id="logoutBtn">Logout</button>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="dept-detail" id="deptContent">
+      <p>Loading department information...</p>
+    </div>
+  </div>
+
+  <script>
+    async function loadDepartment() {
+      const authRes = await fetch('/api/me');
+      const authData = await authRes.json();
+      if (!authData.loggedIn) {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const deptId = params.get('id');
+
+      if (!deptId) {
+        window.location.href = '/dashboard.html';
+        return;
+      }
+
+      const res = await fetch(`/api/departments/${deptId}`);
+      if (!res.ok) {
+        document.getElementById('deptContent').innerHTML = '<h2>Department not found.</h2>';
+        return;
+      }
+
+      const dept = await res.json();
+      document.getElementById('deptContent').innerHTML = `
+        <h1 class="section-title">${dept.name} Department</h1>
+        <p style="font-size: 1.1rem; line-height: 1.6; margin-bottom: 2rem;">${dept.description}</p>
+        
+        <div class="officer-card">
+          <h3>Senior Officer In Charge</h3>
+          <p><strong>Name:</strong> ${dept.senior_officer_name}</p>
+          <p><strong>Designation:</strong> ${dept.senior_officer_designation}</p>
+          <p><strong>Contact Email:</strong> <a href="mailto:${dept.contact_email}">${dept.contact_email}</a></p>
+        </div>
+      `;
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout');
+      window.location.href = '/login.html';
+    });
+
+    loadDepartment();
+  </script>
+</body>
+</html>

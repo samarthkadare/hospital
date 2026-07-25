@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel - Hospital Management</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <h2>Admin Dashboard</h2>
+    <nav>
+      <a href="/dashboard.html">Main Website</a>
+      <button id="logoutBtn">Logout</button>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="admin-section">
+      <h2 class="section-title">Registered Users</h2>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Joined Date</th></tr>
+        </thead>
+        <tbody id="userTable"></tbody>
+      </table>
+    </div>
+
+    <div class="admin-section">
+      <h2 class="section-title">Add New Department</h2>
+      <form id="addDeptForm">
+        <div class="form-grid">
+          <div class="form-group"><label>Department Name</label><input type="text" id="deptName" required></div>
+          <div class="form-group"><label>Senior Officer Name</label><input type="text" id="officerName" required></div>
+          <div class="form-group"><label>Officer Designation</label><input type="text" id="officerDesignation" required></div>
+          <div class="form-group"><label>Officer Email</label><input type="email" id="officerEmail" required></div>
+        </div>
+        <div class="form-group"><label>Description</label><input type="text" id="deptDesc" required></div>
+        <button type="submit" class="btn" style="width: auto; padding: 10px 20px;">Add Department</button>
+      </form>
+    </div>
+
+    <div class="admin-section">
+      <h2 class="section-title">Existing Departments</h2>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Department Name</th><th>Description</th><th>Action</th></tr>
+        </thead>
+        <tbody id="deptTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function initAdmin() {
+      const authRes = await fetch('/api/me');
+      const authData = await authRes.json();
+      if (!authData.loggedIn || authData.role !== 'admin') {
+        alert('Access denied. Admin rights required.');
+        window.location.href = '/dashboard.html';
+        return;
+      }
+      loadUsers();
+      loadDepartments();
+    }
+
+    async function loadUsers() {
+      const res = await fetch('/api/admin/users');
+      const users = await res.json();
+      document.getElementById('userTable').innerHTML = users.map(u => `
+        <tr>
+          <td>${u.id}</td>
+          <td>${u.fullname}</td>
+          <td>${u.email}</td>
+          <td><strong>${u.role}</strong></td>
+          <td>${new Date(u.created_at).toLocaleDateString()}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadDepartments() {
+      const res = await fetch('/api/departments');
+      const depts = await res.json();
+      document.getElementById('deptTable').innerHTML = depts.map(d => `
+        <tr>
+          <td>${d.id}</td>
+          <td>${d.name}</td>
+          <td>${d.description ? d.description.substring(0, 40) : ''}...</td>
+          <td><button class="btn-danger" onclick="deleteDept(${d.id})">Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('addDeptForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        name: document.getElementById('deptName').value,
+        description: document.getElementById('deptDesc').value,
+        senior_officer_name: document.getElementById('officerName').value,
+        senior_officer_designation: document.getElementById('officerDesignation').value,
+        contact_email: document.getElementById('officerEmail').value,
+      };
+
+      const res = await fetch('/api/admin/departments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      if (res.ok) {
+        alert('Department Added!');
+        document.getElementById('addDeptForm').reset();
+        loadDepartments();
+      } else {
+        const err = await res.json();
+        alert(err.error);
+      }
+    });
+
+    async function deleteDept(id) {
+      if (!confirm('Delete this department?')) return;
+      const res = await fetch(`/api/admin/departments/${id}`, { method: 'DELETE' });
+      if (res.ok) loadDepartments();
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout');
+      window.location.href = '/login.html';
+    });
+
+    initAdmin();
+  </script>
+</body>
+</html>
